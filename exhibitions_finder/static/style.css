@@ -1,0 +1,200 @@
+/* ---------- Global background & navbar theme ---------- */
+
+/* Light yellow background for the whole page */
+body.bg-light-yellow {
+  background: #fffaf0; /* soft cream color */
+}
+
+/* Gradient yellow bar */
+.bg-yellow {
+  background: linear-gradient(90deg, #ffe08a, #ffd45a);
+}
+
+.text-yellow {
+  color: #b57400;
+}
+
+/* ---------- Buttons ---------- */
+
+/* Main yellow button */
+.btn-primary-yellow {
+  background-color: #ffb703;
+  border-color: #ffb703;
+  color: #222;
+  font-weight: 600;
+}
+.btn-primary-yellow:hover {
+  background-color: #ff9f1c;
+  border-color: #ff9f1c;
+  color: #222;
+}
+
+/* chips (Today / Next month / All) */
+
+/* Shared chip styling: rounded & medium weight */
+.btn-chip,
+.btn-chip-active {
+  border-radius: 999px;
+  border-width: 1px;
+  font-weight: 500;
+}
+
+/* Normal chip button */
+.btn-chip {
+  background-color: #fff;
+  border-color: #ffd966;
+  color: #8a6b17;
+}
+.btn-chip:hover {
+  background-color: #ffefc2;
+  border-color: #ffc94a;
+  color: #604511;
+}
+
+/* Active chip style */
+.btn-chip-active {
+  background-color: #ffb703;
+  border-color: #ffb703;
+  color: #222;
+}
+
+/* ---------- Search panel & cards ---------- */
+
+/* Background for the search/filter area */
+.search-panel {
+  background-color: #fffdf7;
+}
+
+/* Exhibition cards styling */
+.exhibition-card {
+  border: none;
+  border-radius: 1rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* Slight lift on hover */
+.exhibition-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+}
+
+/* Exhibition image styling */
+.exhibition-img {
+  height: 210px;
+  object-fit: cover;
+  border-radius: 1rem 1rem 0 0;
+}
+
+/* Tag style */
+.bg-tag {
+  background-color: #ffe08a;
+  color: #5a4b00;
+  font-weight: 500;
+}
+
+/* ---------- Detail modal: fixed size ---------- */
+
+.modal-dialog-large {
+  max-width: 1000px;  /* Fixed width */
+}
+
+.modal-dialog-large .modal-content {
+  height: 80vh;  /* Always 80% of viewport height (doesn't shrink/expand with text) */
+}
+
+/* Make the body scroll instead, so the modal height stays constant */
+.modal-body-scroll {
+  height: calc(80vh - 120px);  /* Roughly subtract header + footer height */
+  overflow-y: auto;
+}
+
+/* Description section */
+.detail-description {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+/* ---------- Highlight mark ---------- */
+
+.hl-mark {
+  background-color: #fff3b0;
+  padding: 0 1px;
+}
+
+/* Optional: slight round corners for the modal image to match the card style */
+#detailImage {
+  background: #f7f7f7;
+  object-fit: cover;
+}
+
+/* Language toggle active state */
+.btn-group .btn.active-lang {
+  background-color: #222;
+  color: #ffd45a;
+  border-color: #222;
+}
+.btn-group .btn.active-lang:hover {
+  background-color: #000;
+  color: #ffe08a;
+}
+
+/* Load more button */
+.btn-load-more {
+  border-radius: 999px;
+  padding-inline: 2rem;
+  font-weight: 500;
+}
+
+/* Global loading overlay */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.loading-overlay.d-none {
+  display: none;
+}
+
+/* ---------- Popup font size ---------- */
+
+/* Main title at the top */
+#detailTitle {
+  font-size: 1.4rem;   
+  font-weight: 700;
+}
+
+/* Venue line + date line under the image */
+#detailVenue,
+#detailDates {
+  font-size: 0.95rem;  
+}
+
+/* Main description text on the right */
+.detail-description {
+  font-size: 0.98rem;  
+  line-height: 1.8;
+}
+
+.citation-text {
+  font-size: 0.7rem;
+  color: #9c9c9c;
+  opacity: 0.43;
+  margin-top: 2rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.navbar-brand {
+    font-size: 28px !important;   
+    font-weight: 300;             
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.bg-secondary{
+    background-color: #000000 !important;
+}

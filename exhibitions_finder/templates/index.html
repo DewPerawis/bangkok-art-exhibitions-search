@@ -1,0 +1,565 @@
+<!-- Page layout inherits from base.html -->
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Store search params in a root div so JS can read them -->
+<div id="page-root"
+     data-search-q="{{ q|e }}"
+     data-lang="{{ lang }}"
+     data-venue="{{ venue }}"
+     data-page="{{ page }}"
+     data-total="{{ total }}">
+
+  <!-- Search panel -->
+  <div class="search-panel p-4 mb-4 rounded-4 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">Thai Exhibitions</h1>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-secondary text-warning me-2">
+          {{ total }} results
+        </span>
+
+        <!-- Toggle language between EN / TH -->
+        <div class="btn-group btn-group-sm" role="group" aria-label="Language toggle">
+          <!-- EN button -->
+          <a href="{{ url_for('search', q=q, venue=venue, lang='en') }}"
+             class="btn btn-outline-dark {% if lang != 'th' %}active-lang{% endif %}">
+            EN
+          </a>
+          <!-- Thai button -->
+          <a href="{{ url_for('search', q=q, venue=venue, lang='th') }}"
+             class="btn btn-outline-dark {% if lang == 'th' %}active-lang{% endif %}">
+            ไทย
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search form -->
+    <form method="get" action="{{ url_for('search') }}">
+      <!-- keep current lang when search -->
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <!-- reset page to 1 when click search -->
+      <input type="hidden" name="page" value="1">
+
+      <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+          <label class="form-label small text-muted mb-1">
+            {% if lang == 'th' %}ชื่อนิทรรศการ{% else %}Name{% endif %}
+          </label>
+          <input
+            type="text"
+            name="q"
+            class="form-control form-control-lg"
+            placeholder="{% if lang == 'th' %}ค้นหานิทรรศการ ศิลปิน คีย์เวิร์ด...{% else %}Search for exhibitions, artists, keywords...{% endif %}"
+            value="{{ q }}"
+          >
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-muted mb-1">
+            {% if lang == 'th' %}สถานที่{% else %}Venue{% endif %}
+          </label>
+          <select name="venue"
+                  class="form-select form-select-lg">
+            <option value="">
+              {% if lang == 'th' %}ทุกสถานที่{% else %}All venues{% endif %}
+            </option>
+            {% for v in venues %}
+              <option value="{{ v }}"
+                {% if v == venue %}selected{% endif %}>
+                {{ v }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-2 d-grid">
+          <label class="form-label small text-muted mb-1">&nbsp;</label>
+          <button type="submit" class="btn btn-lg btn-primary-yellow">
+            {% if lang == 'th' %}ค้นหา{% else %}Search{% endif %}
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results Grid -->
+  {% if results %}
+    <div id="resultsGrid" class="row g-4">
+      {% for r in results %}
+        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+          <div class="card h-100 shadow-sm exhibition-card">
+            {% if r.img_url %}
+              <img src="{{ r.img_url }}"
+                   class="card-img-top exhibition-img"
+                   alt="{{ r.img_alt or r.title }}"> <!-- exhibition image -->
+            {% endif %}
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title mb-2">
+                {% if lang == 'th' %}
+                  {{ r.title_th or r.title }} <!-- title -->
+                {% else %}
+                  {{ r.title }}
+                {% endif %}
+              </h5>
+              <p class="card-text small text-muted mb-1">
+                {% if lang == 'th' %}
+                  📍 {{ r.venue_th or r.venue or 'ไม่ทราบสถานที่' }} <!-- venue -->
+                {% else %}
+                  📍 {{ r.venue or 'Unknown venue' }}
+                {% endif %}
+              </p>
+
+              <!-- display date and time nicely -->
+              <p class="card-text small text-muted mb-1">
+                🗓 {{ r.date_range or '?' }}
+              </p>
+              {% if r.time_range %}
+                <p class="card-text small text-muted mb-2">
+                  ⏰ {{ r.time_range }}
+                </p>
+              {% else %}
+                <p class="mb-2"></p>
+              {% endif %}
+                 
+              <!-- tags -->
+              {% if r.tags %}
+                <div class="mb-2">
+                  {% for tag in r.tags %}
+                    <span class="badge rounded-pill bg-tag me-1 mb-1">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              <!-- detail button -->
+              <div class="mt-auto pt-2 d-grid">
+                <button type="button"
+                        class="btn btn-sm btn-outline-dark"
+                        onclick="openDetail({{ r.id }})">
+                  {% if lang == 'th' %}ดูรายละเอียด{% else %}View detail{% endif %}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Load More button -->
+    {% if has_more %}
+      <div class="text-center mt-4" id="loadMoreContainer">
+        <button type="button"
+                class="btn btn-outline-dark btn-load-more"
+                id="loadMoreBtn"
+                onclick="loadMore()"> <!-- triggers JS to fetch next page -->
+          {% if lang == 'th' %}
+            โหลดผลลัพธ์เพิ่ม
+          {% else %}
+            Load more results
+          {% endif %}
+        </button>
+
+        <p class="small text-muted mt-2" id="resultSummary">
+          {% if lang == 'th' %}
+            แสดง {{ shown }} จากทั้งหมด {{ total }} รายการ
+          {% else %}
+            Showing {{ shown }} of {{ total }} results
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+
+  {% else %}
+     <!-- No results message -->
+    <div class="text-center text-muted py-5">
+      {% if error %}
+        {% if lang == 'th' %}ระบบค้นหาไม่พร้อมใช้งานชั่วคราว{% else %}The search service is unavailable right now.{% endif %}
+      {% elif lang == 'th' %}
+        ไม่พบนิทรรศการที่ตรงกับคำค้น ลองใช้คำอื่นหรือเปลี่ยนสถานที่ดูนะ
+      {% else %}
+        No exhibitions found. Try another keyword or venue.
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+
+<!-- Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-large">
+    <div class="modal-content rounded-4">
+      <div class="modal-header border-0">
+        <h5 class="modal-title" id="detailTitle"></h5> <!-- title will be filled by JS -->
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body modal-body-scroll">
+        <div class="row g-4">
+          <div class="col-md-4">
+            <!-- Exhibition image -->
+            <img id="detailImage"
+                 class="img-fluid rounded-4 mb-3"
+                 alt="">
+            <!-- Venue and date/time -->
+            <p class="small text-muted mb-1" id="detailVenue"></p>
+            <p class="small text-muted mb-1" id="detailDates"></p>
+            <div id="detailTags" class="mb-2"></div>
+
+            <!-- Highlight toggle -->
+            <div class="form-check form-switch mt-3">
+              <input class="form-check-input" type="checkbox"
+                     id="highlightToggle">
+              <label class="form-check-label small" for="highlightToggle">
+                Highlight matches
+              </label>
+            </div>
+
+            <!-- IEEE-style citation -->
+            <div id="detailCitation" class="small text-muted mt-4 citation-text">
+            <!-- filled dynamically by JS -->
+            </div>
+          </div>
+          <div class="col-md-8">
+            <!-- Description text -->
+            <div id="detailDescription" class="detail-description"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-secondary"
+                data-bs-dismiss="modal">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="globalLoading" class="loading-overlay d-none">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+
+
+<script>
+// Global variables for modal, raw descriptions/titles, current language/page info
+  let detailModal; // Bootstrap modal instance
+  let rawDescription = ""; // English description
+  let rawDescriptionTh = ""; // Thai description
+  let rawTitle = ""; // English title
+  let rawTitleTh = ""; // Thai title
+  let currentLang = "en"; // Default language
+  let currentPage = 1; // Current page number
+  let totalResults = 0; // Total search results
+
+  // Initialize after DOM loads
+  document.addEventListener('DOMContentLoaded', function () {
+    const root = document.getElementById('page-root');
+    currentLang = root.dataset.lang || "en"; // read language from data attribute
+    currentPage = parseInt(root.dataset.page || "1", 10); // read current page
+    totalResults = parseInt(root.dataset.total || "0", 10); // total results
+
+    // Initialize Bootstrap modal
+    const modalEl = document.getElementById('detailModal');
+    detailModal = new bootstrap.Modal(modalEl);
+
+    // Highlight toggle checkbox
+    const highlightToggle = document.getElementById('highlightToggle');
+    highlightToggle.checked = false; // default: No highlight
+
+    // Apply highlighting when checkbox changes
+    highlightToggle.addEventListener('change', function () {
+      applyHighlight();
+    });
+
+    // Show loading overlay on search form submit
+    const searchForm = document.querySelector('form[method="get"]');
+    if (searchForm) {
+      searchForm.addEventListener('submit', function () {
+        showLoading();
+      });
+    }
+  });
+
+  // Show global loading overlay
+  function showLoading() {
+    const overlay = document.getElementById('globalLoading');
+    if (overlay) {
+      overlay.classList.remove('d-none');
+    }
+  }
+     
+  // Hide global loading overlay
+  function hideLoading() {
+    const overlay = document.getElementById('globalLoading');
+    if (overlay) {
+      overlay.classList.add('d-none');
+    }
+  }
+     
+  // Load next page results (Load More button)
+  async function loadMore() {
+    const root = document.getElementById('page-root');
+    const q = root.dataset.searchQ || ""; // current search query
+    const venue = root.dataset.venue || ""; // current venue filter
+    const lang = root.dataset.lang || "en"; // current language
+
+    const nextPage = currentPage + 1; // increment page number
+
+    // Build URL with query parameters
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set("q", q);
+    url.searchParams.set("venue", venue);
+    url.searchParams.set("lang", lang);
+    url.searchParams.set("page", String(nextPage));
+    url.searchParams.set("format", "json"); // API returns JSON
+
+    const btn = document.getElementById('loadMoreBtn');
+    if (btn) {
+      btn.disabled = true; // disable button during fetch
+    }
+    showLoading();
+
+    try {
+      const resp = await fetch(url.toString());
+      const data = await resp.json();
+      if (!data.success) {
+        console.error("Load more error", data.error);
+        return;
+      }
+
+      appendResults(data.results); // append new cards to grid
+      currentPage = data.page || nextPage; // update current page
+
+      // Update results summary text
+      const summaryEl = document.getElementById('resultSummary');
+      if (summaryEl) {
+        if (lang === "th") {
+          summaryEl.textContent = `แสดง ${data.shown} จากทั้งหมด ${data.total} รายการ`;
+        } else {
+          summaryEl.textContent = `Showing ${data.shown} of ${data.total} results`;
+        }
+      }
+
+      // Hide Load More button if no more results
+      if (!data.has_more && btn) {
+        btn.style.display = "none";
+      }
+
+    } catch (e) {
+      console.error("Load more exception", e);
+    } finally {
+      hideLoading();
+      if (btn) {
+        btn.disabled = false;
+      }
+    }
+  }
+  // Append search results to the grid
+  function appendResults(results) {
+    const grid = document.getElementById('resultsGrid');
+    if (!grid || !Array.isArray(results)) return;
+
+    const isThai = (currentLang === "th");
+
+    results.forEach(r => {
+      const col = document.createElement('div');
+      col.className = "col-12 col-sm-6 col-md-4 col-lg-3";
+
+      // Determine title & venue depending on language
+      const title = isThai ? (r.title_th || r.title || "") : (r.title || "");
+      const venue = isThai
+        ? (r.venue_th || r.venue || "ไม่ทราบสถานที่")
+        : (r.venue || "Unknown venue");
+
+      // Optional image HTML
+      const imgHtml = r.img_url
+        ? `<img src="${escapeHtml(r.img_url)}"
+                 class="card-img-top exhibition-img"
+                 alt="${escapeHtml(r.img_alt || title)}">`
+        : "";
+
+      const dateLabel = r.date_range || "?";
+      const timeLabel = r.time_range || "";
+
+      // Tags HTML
+      const tagsHtml = (r.tags || [])
+        .map(t => `<span class="badge rounded-pill bg-tag me-1 mb-1">${escapeHtml(t)}</span>`)
+        .join("");
+         
+      // Compose card HTML
+      col.innerHTML = `
+        <div class="card h-100 shadow-sm exhibition-card">
+          ${imgHtml}
+          <div class="card-body d-flex flex-column">
+            <h5 class="card-title mb-2">
+              ${escapeHtml(title)}
+            </h5>
+            <p class="card-text small text-muted mb-1">
+              📍 ${escapeHtml(venue)}
+            </p>
+            <p class="card-text small text-muted mb-1">
+              🗓 ${dateLabel}
+            </p>
+            ${
+              timeLabel
+                ? `<p class="card-text small text-muted mb-2">⏰ ${timeLabel}</p>`
+                : `<p class="mb-2"></p>`
+            }
+            ${tagsHtml ? `<div class="mb-2">${tagsHtml}</div>` : ""}
+            <div class="mt-auto pt-2 d-grid">
+              <button type="button"
+                      class="btn btn-sm btn-outline-dark"
+                      onclick="openDetail(${r.id})">
+                ${isThai ? "ดูรายละเอียด" : "View detail"}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      grid.appendChild(col);
+    });
+  }
+
+  // Open modal with exhibition details
+  function openDetail(id) {
+    const q = document.getElementById('page-root').dataset.searchQ || "";
+
+    fetch(`/exhibition/${id}`) // fetch detail by ID
+      .then(r => r.json())
+      .then(data => {
+        if (!data.success) return;
+
+        const doc = data.doc;
+
+        // Store raw text for highlight toggling
+        rawTitle     = doc.title || "";
+        rawTitleTh   = doc.title_th || "";
+        rawDescription   = doc.description_text || "";
+        rawDescriptionTh = doc.description_th || "";
+
+        // Set image
+        const imgEl = document.getElementById('detailImage');
+        imgEl.src = doc.img_url || "";
+        imgEl.alt = doc.img_alt || doc.title || "";
+
+        const isThai = (currentLang === "th");
+
+        // Venue text
+        const venueText = isThai
+          ? (doc.venue_th || doc.venue || "ไม่ทราบสถานที่")
+          : (doc.venue || "Unknown venue");
+
+        document.getElementById('detailVenue').textContent =
+          "📍 " + venueText;
+
+        // Date and time text
+        const dateLabel = doc.date_range || (doc.start_datetime || "?");
+        const timeLabel = doc.time_range || "";
+
+        let dateLine = "🗓 " + dateLabel;
+        if (timeLabel) {
+          dateLine += "\n⏰ " + timeLabel;
+        }
+
+        const dateEl = document.getElementById('detailDates');
+        dateEl.textContent = dateLine;
+        dateEl.style.whiteSpace = "pre-line";
+
+        // IEEE-style citation
+        const citationEl = document.getElementById('detailCitation');
+        const ieeeTitle = doc.title || "";
+
+        // If there is no source_url, fallback to thailandexhibition.com
+        const rawUrl = doc.source_url || "https://www.thailandexhibition.com";
+
+        // Remove protocol, get domain + path short version
+        let noProto = rawUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        // Domain used as source name
+        let domainOnly = noProto.split("/")[0] || "thailandexhibition.com";
+
+        const ieeeText =
+          `${domainOnly}, "${ieeeTitle}", ` +
+          `Exhibition data, 2025. [Online]. Available: ${noProto}`;
+
+        citationEl.textContent = ieeeText;
+
+        // Display tags
+        const tagsDiv = document.getElementById('detailTags');
+        tagsDiv.innerHTML = "";
+        (doc.tags || []).forEach(function (t) {
+          const span = document.createElement('span');
+          span.className = 'badge rounded-pill bg-tag me-1 mb-1';
+          span.textContent = t;
+          tagsDiv.appendChild(span);
+        });
+
+        // reset toggle to off every time
+        const highlightToggle = document.getElementById('highlightToggle');
+        highlightToggle.checked = false;
+
+        // Render text according to current language (highlight off)
+        applyHighlight();
+        detailModal.show();
+      });
+  }
+
+  function applyHighlight() {
+    const q = document.getElementById('page-root').dataset.searchQ || "";
+    const highlightOn = document.getElementById('highlightToggle').checked;
+
+    const titleEl = document.getElementById('detailTitle');
+    const descEl  = document.getElementById('detailDescription');
+
+    const isThai = (currentLang === "th");
+    const titleText = isThai ? (rawTitleTh || rawTitle) : rawTitle;
+    const descText  = isThai ? (rawDescriptionTh || rawDescription) : rawDescription;
+
+    // If highlight is off or query is empty, show plain text
+    if (!highlightOn || !q.trim()) {
+      titleEl.textContent = titleText;
+      descEl.textContent  = descText;
+      return;
+    }
+
+    const htmlTitle = highlightText(titleText, q);
+    const htmlDesc  = highlightText(descText, q);
+
+    titleEl.innerHTML = htmlTitle;
+    descEl.innerHTML  = htmlDesc;
+  }
+
+  function escapeHtml(str) {
+    // Text comes from scraped listings, so never insert it as raw HTML
+    return String(str).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  }
+
+  function escapeRegex(str) {
+    // Escape special characters for regex
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function highlightText(text, q) {
+    // Split query into words and escape for regex
+    const words = q.split(/\s+/).filter(Boolean).map(escapeRegex);
+    if (words.length === 0) return escapeHtml(text);
+
+    // Highlight matching words
+    const pattern = "(" + words.join("|") + ")";
+    const re = new RegExp(pattern, "gi");
+    // split() with a capture group puts every match at an odd position
+    return text.split(re)
+      .map((part, i) => i % 2
+        ? `<mark class="hl-mark">${escapeHtml(part)}</mark>`
+        : escapeHtml(part))
+      .join("");
+  }
+</script>
+
+{% endblock %}

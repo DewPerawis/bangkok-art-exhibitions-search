@@ -1,0 +1,4 @@
+# Only needed to rebuild exhibitions_bulk.json with prepare_data.py
+pandas>=2.0
+pythainlp>=5.0
+rapidfuzz>=3.0
